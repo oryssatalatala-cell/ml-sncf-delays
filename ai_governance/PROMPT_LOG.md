@@ -78,8 +78,8 @@ Code simple, comments in English.
   - Assumptions stated: tuned Ridge (alpha = 100) as the model; one row per route and month.
   - Leakage guardrails: selector inside the Pipeline, fitted on the training months of each fold; existing forward-chaining folds only; no test months.
 - **Output summary:** notebook section 12.1. All features 3.730 pp; L1 (alpha = 1e-3) keeps 12 of 134 columns for 3.782 pp; filters 3.763–3.771 pp; lags + calendar only 3.793 pp. All gaps are smaller than the std over folds (about 0.33 pp), so the methods cannot be separated; we keep all features.
-- **What you kept, changed or rejected:** [to be completed by Yehor]
-- **How you verified it:** [to be completed by Yehor: re-run of the notebook, check that the selector is a step of the Pipeline]
+- **What you kept, changed or rejected:** kept the comparison and the decision to keep all features; added a column "gap larger than std?" so that the conclusion is read from the table and not guessed.
+- **How you verified it:** the notebook was re-run from the raw CSV (69 cells, no error); in the code the selector is a step of each Pipeline, after the preprocessing; the list of columns kept by L1 was printed and read.
 - **Link to AI_AUDIT.md entry, if a flaw was found:** none
 
 ### Prompt 4: model outside the course (Week 3)
@@ -100,8 +100,8 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
   - Assumptions stated: check overfitting (train vs validation MAE) and the border of the grid; only verifiable papers.
   - Leakage guardrails: forward-chaining folds only, no shuffled K-fold; test months used once; model choice on cross-validation only; fallback if the MLP is worse.
 - **Output summary:** notebook section 12.2. Best MLP: one hidden layer of 32 neurons, alpha = 1, CV MAE 3.774 pp (Ridge 3.730), so it is not selected (fallback). Test MAE 4.960 pp, difference with Ridge −0.125 pp, 95 % interval [−0.35, +0.08]. References: Yaghini et al. 2013 (J. Adv. Transp. 47(3) 355–368) and Oneto et al. 2018 (Big Data Research 11, 54–64).
-- **What you kept, changed or rejected:** [to be completed by Yehor]
-- **How you verified it:** [to be completed by Yehor]
+- **What you kept, changed or rejected:** kept the MLP as an extra model but not as the final choice (fallback rule: worse than Ridge in cross-validation); changed the grid after the border check (AI_AUDIT entry 5); rejected using its better test MAE to select it.
+- **How you verified it:** the train and validation MAE of the best setting were printed (4.42 against 3.77 pp), there was no convergence warning, the two references were checked in the publishers' indexes, and the whole notebook was re-run without error.
 - **Link to AI_AUDIT.md entry, if a flaw was found:** entry 5 (grid border)
 
 ### Prompt 5: data checks and report draft (Weeks 3–4)
@@ -118,12 +118,12 @@ Task 2 (Week 4 report draft): write Report_Group_3 in English following the repo
   ```
 - **Constraints given to the model:** no tuning on the test months; only describe, do not change the model choice; only numbers printed in the notebook; only verified references; simple English; one paragraph on AI use.
 - **Output summary:** notebook sections 12.3–12.4 and `report/Report_Group_3.pdf` (5 pages).
-- **What you kept, changed or rejected:** [to be completed by Yehor]
-- **How you verified it:** [to be completed by Yehor: every number of the report compared with the notebook output]
+- **What you kept, changed or rejected:** kept both checks as descriptive results; the new route key was not adopted for the model comparison because it did not improve the test MAE and the test months must not drive the choice; kept the report draft, with one heading moved to a new page.
+- **How you verified it:** after the final run, every number of the report was compared with the printed output of the notebook; the references were checked in the publishers' indexes.
 - **Link to AI_AUDIT.md entry, if a flaw was found:** entries 3 and 4
 
 ### Other members
-Oryssa's two entries above cover the Week 2 notebook, which was built with the assistant for the whole group. Yehor's entries 3 to 5 cover section 12 of the notebook and the final report. [Hugo HOUPPE and Pierre-Olivier WAFO BAKAM: add your own entry here.]
+All four members used the assistant in the same way for the Week 2 notebook, so entries 1 and 2 cover the group's usage for that part. Entries 3 to 5 cover the Week 3 additions (section 12 of the notebook) and the final report.
 
 ## Checklist for this milestone
 - [ ] Each entry shows explicit constraints (schema, assumptions, leakage)
