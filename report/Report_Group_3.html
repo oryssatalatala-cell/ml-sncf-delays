@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Report Group 3 - Forecasting TGV train delays</title>
+<link rel="stylesheet" href="style.css">
+<style>
+@page { @bottom-left { content: "ESILV  •  Machine Learning Project  •  Group 3  •  Final report"; } @top-left { content: "FINAL REPORT / GROUP 3"; } }
+@page :first { @top-left { content: none; } }
+</style>
+</head>
+<body>
+<p class="kicker">ESILV / Data &amp; Artificial Intelligence / Machine Learning</p>
+<h1>Forecasting TGV train delays</h1>
+<p class="subtitle">FINAL REPORT | Monthly late-arrival rate of French high-speed routes</p>
+<p class="meta">Academic year 2026–2027 · Group 3 · Oryssa Stella TALATALA, Pierre-Olivier WAFO BAKAM, Hugo HOUPPE, Yehor NALYVAIKO</p>
+<p class="meta">Code: <code>notebooks/02_week2_data_prep_baseline.ipynb</code> (sections 1–12) · all numbers below are printed by this notebook</p>
+
+<h2>1. Business scope</h2>
+<p>When a TGV arrives late, passengers miss connections and SNCF has to rebook them, move staff and rolling stock, and sometimes pay compensation.
+If we can say in advance which routes are likely to have a bad month, operators can plan reserves and warn passengers. We do not predict the delay of one train:
+the public data is aggregated by route and month, and most published work predicts the delay of individual trains in real time [5], so our question is: <b>can we predict the share of late TGV arrivals on a route for a given month,
+using only information known before that month, and do we beat simple baselines?</b> This is a supervised regression problem on real, imperfect data with a time dimension,
+which fits our Data and AI major.</p>
+
+<h2>2. Data and exploration</h2>
+<p><b>Source.</b> SNCF Voyageurs, <i>Régularité mensuelle TGV par liaisons</i>, data.gouv.fr, ODbL licence [1]. The notebook downloads the CSV itself.
+The raw file has 12,907 rows and 26 columns, from January 2018 to September 2026. One row is one month, one service (national or international) and one route
+(departure station, arrival station). Columns include scheduled and cancelled trains, late departures and arrivals, delays over 15, 30 and 60 minutes, average delays,
+journey duration and six delay-cause shares.</p>
+<p><b>Target.</b> late_rate = late arrivals / trains that ran, with trains that ran = scheduled − cancelled. We use the trains that ran so that cancellations do not mechanically
+lower the rate. On the 12,834 clean rows the mean is 14.9 % and the median 13.4 %; the distribution is skewed to the right with a few months at 100 %.</p>
+<img src="figures/eda_target.png" style="width:96%">
+<p class="cap">Figure 1. Target distribution and average late rate per month (the grey band is the Covid period).</p>
+<p><b>Missing values.</b> After cleaning, no value is missing in the columns we use. The only missing values come from the lag features: 1.7 % of rows have no
+value for the previous month and 13.4 % no value for the same month one year before (new routes or gaps in a series). They are imputed with the median of the training data,
+with a missing-indicator column, inside the Pipeline.</p>
+<p><b>Cleaning and outliers.</b> 73 rows with no scheduled train were removed (mostly the April 2020 lockdown). No row had an invalid count after that. We kept the extreme months
+(strikes, Covid, summer peaks) because they are real events, not measurement errors. Two problems are discussed in section 6: some routes change their service label over time,
+and some route-months have very few trains, which makes their rate very noisy.</p>
+
+<h2>3. Problem formalization and split</h2>
+<p>We frame the task as one-step-ahead forecasting: to predict month t we only use months up to t−1. Features are the late rate of the same route at t−1, t−2, t−3 and t−12,
+the mean of the last three months, the number of scheduled trains, the journey duration, the month of the year (sine and cosine) and the route identity (service, departure,
+arrival, one-hot). Everything measured during month t (delays at departure, causes, cancellations) is excluded because it is only known after the month, which would be leakage.</p>
+<table>
+<tr><th>Set</th><th>Months</th><th>Rows</th><th>Mean late rate</th><th>Use</th></tr>
+<tr><td>Train</td><td>2018-01 to 2024-09</td><td class="n">9,888</td><td class="n">14.4 %</td><td>fit</td></tr>
+<tr><td>Validation</td><td>2024-10 to 2025-09</td><td class="n">1,494</td><td class="n">14.7 %</td><td>Week 2 tuning; part of the development set in Week 3</td></tr>
+<tr><td>Test</td><td>2025-10 to 2026-09</td><td class="n">1,452</td><td class="n">18.8 %</td><td>final comparison, used once</td></tr>
+</table>
+<p>Following the project guidelines [2], the test months are used only once. In Week 3 the hyperparameters are chosen with 5 <b>forward-chaining folds</b> on train + validation: each fold trains on all months up to a cut-off and is scored on the next 6 months
+(validation blocks from 2023-04 to 2025-09). A random K-fold would let the model learn from months after the ones it is scored on. Imputation, scaling, encoding and feature selection
+are steps of a scikit-learn Pipeline [6], so they are fitted on the training part of each fold only. The metric is the MAE in percentage points (pp) of predictions clipped to [0, 1];
+we also report RMSE and R².</p>
+
+<h2>4. Methods and hyperparameters</h2>
+<table>
+<tr><th>Model</th><th>Role</th><th>Hyperparameters (chosen by cross-validation)</th></tr>
+<tr><td>B0–B3 naive baselines</td><td>global mean, route mean, persistence (last month), same month last year</td><td>none</td></tr>
+<tr><td>Ridge regression</td><td>linear reference baseline</td><td>alpha = 100 (grid 0.1 to 1000)</td></tr>
+<tr><td>Decision tree</td><td>interpretable non-linear model</td><td>max_depth = 5, min_samples_leaf = 20</td></tr>
+<tr><td>HistGradientBoosting</td><td>boosting</td><td>learning_rate 0.1, max_depth 3, max_iter 200, l2 = 1, min_samples_leaf 50 (48 combinations)</td></tr>
+<tr><td>Bagging of 100 trees</td><td>bagging, half of the features per tree</td><td>tree depth 10, min_samples_leaf 5, max_samples 0.8</td></tr>
+<tr><td>Voting</td><td>mean of Ridge, boosting and bagging</td><td>—</td></tr>
+<tr><td>Stacking</td><td>non-negative linear meta-model, trained by forward chaining</td><td>weights learned on out-of-fold predictions</td></tr>
+<tr><td>MLP neural network (outside the course)</td><td>non-linear model from the literature [3, 4]</td><td>1 hidden layer of 32 neurons, alpha = 1, early stopping</td></tr>
+</table>
+<p><b>Why a neural network.</b> Yaghini et al. used a feed-forward neural network to predict passenger train delays on the Iranian railways [3], and Oneto et al. used shallow and deep
+Extreme Learning Machines on the Italian network, treating delay prediction as a time-series problem [4]. Both work on individual trains, but they motivate testing whether
+a network finds non-linear combinations of past delays and calendar that Ridge cannot. A multi-layer perceptron computes weighted sums of its inputs followed by a ReLU activation,
+learns the weights by gradient descent (Adam), and uses early stopping on 10 % of each training fold and an L2 penalty (alpha) against overfitting.</p>
+<p><b>Feature selection</b> (Lab 4 methods) was compared with the tuned Ridge: all 134 columns after encoding, a manual subset (lags and calendar only), a filter
+(mutual information, k = 20 and 40) and an embedded method (Lasso, alpha = 1e-4 and 1e-3).</p>
+
+<h2 class="pb">5. Results</h2>
+<p><b>Week 2 baselines (test MAE, pp).</b> Global mean 6.94, route mean 6.09, persistence 5.66, same month last year 6.33, Ridge 5.24. Ridge was the reference to beat.</p>
+<img src="figures/week3_cv_folds_mlp.png" style="width:82%">
+<p class="cap">Figure 2. Validation MAE on each forward-chaining fold.</p>
+<table>
+<tr><th>Model</th><th>CV MAE folds 2–5 (pp)</th><th>Test MAE (pp)</th><th>Test RMSE (pp)</th><th>Test R²</th><th>Size (KB)</th></tr>
+<tr><td>Persistence (lag1)</td><td class="n">4.54</td><td class="n">5.67</td><td class="n">7.51</td><td class="n">0.264</td><td class="n">—</td></tr>
+<tr><td>Ridge (reference)</td><td class="n">3.78</td><td class="n">5.09</td><td class="n">6.74</td><td class="n">0.406</td><td class="n">6</td></tr>
+<tr><td>Decision tree</td><td class="n">3.98</td><td class="n">5.13</td><td class="n">7.05</td><td class="n">0.351</td><td class="n">10</td></tr>
+<tr><td>HistGradientBoosting</td><td class="n">3.74</td><td class="n">4.63</td><td class="n">6.47</td><td class="n">0.454</td><td class="n">125</td></tr>
+<tr><td>Bagging of trees</td><td class="n">3.76</td><td class="n">4.91</td><td class="n">6.64</td><td class="n">0.424</td><td class="n">3,570</td></tr>
+<tr><td><b>Voting</b></td><td class="n"><b>3.70</b></td><td class="n">4.82</td><td class="n">6.52</td><td class="n">0.445</td><td class="n">3,693</td></tr>
+<tr><td>Stacking</td><td class="n">3.76</td><td class="n">4.76</td><td class="n">6.33</td><td class="n">0.478</td><td class="n">3,701</td></tr>
+<tr><td>MLP (folds 1–5: 3.77 vs Ridge 3.73)</td><td class="n">—</td><td class="n">4.96</td><td class="n">—</td><td class="n">0.441</td><td class="n">114</td></tr>
+</table>
+<p><b>Uncertainty.</b> The 12 test months are one draw and errors inside a month are correlated, so we resampled whole months (4,000 bootstrap samples) to get a 95 % interval of the MAE
+difference with the tuned Ridge: persistence +0.58 pp [−0.28, +1.44], boosting −0.45 [−1.01, +0.00], bagging −0.18 [−0.44, +0.08], voting −0.27 [−0.54, −0.02],
+stacking −0.33 [−0.66, −0.03], MLP −0.13 [−0.35, +0.08]. Only voting and stacking exclude zero, and only barely. In cross-validation, the gaps between Ridge, boosting,
+bagging, voting and stacking (0.05 to 0.08 pp) are smaller than the spread across folds (0.3 to 0.5 pp).</p>
+<img src="figures/week3_test_mae.png" style="width:80%">
+<p class="cap">Figure 3. Test MAE of all Week 3 models.</p>
+<p><b>Feature selection.</b> No method beats using all columns (3.73 pp); the gaps (0.005 to 0.064 pp) are all smaller than the spread over the folds (about 0.33 pp).
+L1 with alpha = 1e-3 keeps only 12 of 134 columns (mainly the lags, the calendar, the scheduled trains and two departure stations) for 3.78 pp.</p>
+<p><b>What drives the predictions.</b> Permutation importance of the boosting model: shuffling the last month's late rate increases the MAE by 1.09 pp, the three-month mean by 0.49,
+the month-of-year terms by 0.20 to 0.30; route identity, traffic and duration add little. Most of the signal is inertia and seasonality, which is also why the linear model is hard to beat.</p>
+<img src="figures/week3_perm_importance.png" style="width:62%">
+<p class="cap">Figure 4. Permutation importance (increase in MAE when one feature is shuffled).</p>
+<p><b>Classification view.</b> Using the predicted rate as a score for a "high-delay month" (above the training 75th percentile, 18 %), boosting has the best ROC-AUC (0.825) and PR-AUC (0.824).
+At a fixed threshold, persistence (F1 0.689) is close to boosting (0.698) and better than Ridge (0.626), whose predictions are too smooth to cross the threshold.</p>
+
+<h2>6. Over/underfitting, errors and limitations</h2>
+<ul>
+<li><b>Overfitting.</b> For the MLP, a weak penalty overfits (CV MAE 4.37 pp with alpha = 1e-4 against 3.77 with alpha = 1). The best boosting depth (3) is the smallest value tried, so shallower settings were not explored. The training-fold MAE is higher than the validation MAE for all models because the training months include the 2018–2019 strikes and Covid, which are harder months.</li>
+<li><b>Level shift.</b> Every model is worse on the test year than in cross-validation (persistence 5.67 against 4.54 pp): the mean late rate jumps to 18.8 % in 2025-10 to 2026-09. Test and cross-validation numbers should not be compared directly.</li>
+<li><b>Hard routes.</b> The largest test errors are on routes whose punctuality changed suddenly, for example Paris Est → Stuttgart (test MAE 22 pp, mean late rate 57 %). A model based on the history of the route can only follow such a break one month later.</li>
+<li><b>Route labels.</b> The route key includes the service, and SNCF relabels Paris Lyon ↔ Barcelona from international to national in October 2025, so the notebook sees two "new" routes in the test months. With a key "departure &gt; arrival" there is no unseen route any more, but the boosting test MAE does not improve (4.73 against 4.63 pp; 5.12 against 4.69 on the 24 Barcelona rows). We kept the original key and note it here.</li>
+<li><b>Small volumes.</b> The 28 test route-months with fewer than 30 trains have an MAE of 10.2 pp. Without them all models gain about 0.1 pp and the ranking is unchanged.</li>
+<li><b>Data and evaluation.</b> One train can count in several routes, so routes are not independent. The public file is updated every six months, so in practice the last month is not always known in time: our evaluation assumes it is. Only one time split was tested, and 12 test months are not enough to rank the top models.</li>
+<li><b>Reproducibility.</b> All seeds are fixed. On another machine boosting gave 3.743 / 4.632 pp instead of 3.758 / 4.642; all other numbers were identical.</li>
+</ul>
+
+<h2>7. Conclusion</h2>
+<p>All learned models beat the naive forecasts in every validation fold, and Ridge improves on persistence by about 0.8 pp in cross-validation. Above Ridge, tuning, ensembles, feature
+selection and a neural network bring at most a few tenths of a point, which is within the noise of our evaluation. By the rule we fixed before looking at the test set (lowest
+cross-validated MAE), <b>voting</b> is the nominal winner (3.70 pp); <b>HistGradientBoosting</b> is within noise of it, has the best test MAE (4.63 pp) and is about thirty times smaller,
+so it is the practical choice. For a planner, the useful message is that next month's delay rate of a route is mostly explained by its recent months and the season; a sudden
+change on a route (works, incidents) cannot be anticipated from this data alone, and adding external information (works calendar, weather) would be the next step.</p>
+
+<h2>8. Use of AI</h2>
+<p>We used Claude (Anthropic) to draft parts of the notebook code and of this report. The important prompts are in <code>ai_governance/PROMPT_LOG.md</code> and the mistakes we found
+in the AI outputs, with their fixes, in <code>ai_governance/AI_AUDIT.md</code>. Every number in this report comes from the executed notebook, and we checked the references in the
+publishers' indexes.</p>
+
+<h2>References</h2>
+<p class="ref">[1] SNCF Voyageurs, Régularité mensuelle TGV par liaisons, data.gouv.fr, Open Database License (ODbL), downloaded in November–December 2026.<br>
+[2] N. Mellouli, Guidelines – Machine Learning Project, ESILV, 2026.<br>
+[3] M. Yaghini, M. M. Khoshraftar, M. Seyedabadi, Railway passenger train delay prediction via neural network model, Journal of Advanced Transportation, 47(3), 355–368, 2013.<br>
+[4] L. Oneto, E. Fumeo, G. Clerico, R. Canepa, F. Papa, C. Dambra, N. Mazzino, D. Anguita, Train delay prediction systems: a big data analytics perspective, Big Data Research, 11, 54–64, 2018.<br>
+[5] T. Spanninger, A. Trivella, B. Büchel, F. Corman, A review of train delay prediction approaches, Journal of Rail Transport Planning &amp; Management, 22, 100312, 2022.<br>
+[6] F. Pedregosa et al., Scikit-learn: Machine Learning in Python, Journal of Machine Learning Research, 12, 2825–2830, 2011.</p>
+</body>
+</html>
