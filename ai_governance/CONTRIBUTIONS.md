@@ -6,11 +6,11 @@
 - Hugo HOUPPE
 - Yehor Nalyvaiko
 
-## Pipeline modules and proposed owners
+## Pipeline modules and owners
 
-The module owners below are proposed for the final walkthrough. The team should confirm the assignments before submission.
+The team confirmed the module assignments below for the final walkthrough.
 
-| Module | Notebook sections | Proposed owner |
+| Module | Notebook sections | Owner |
 |--------|-------------------|----------------|
 | 1. Data ingestion and cleaning | 1 and 2 | Oryssa Stella TALATALA |
 | 2. EDA and feature engineering | 3, 4 and 12.1 | Yehor NALYVAIKO |
