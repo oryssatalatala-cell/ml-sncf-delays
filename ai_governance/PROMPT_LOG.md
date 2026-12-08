@@ -29,24 +29,6 @@ OpenAI Codex (GPT-6) was used on 2026-12-08 to review and correct the section 7 
 
 ## Entries
 
-### Prompt 1: Week 2 pipeline (cleaning, split, baseline)
-- **Student:** Oryssa Stella TALATALA, on behalf of the group
-- **Date and tool/model:** 2026-11-25, Claude (Sonnet 5.5)
-- **Goal:** get a Week 2 notebook (data preparation and baseline) for the TGV delay project, following the Lab 5 brief.
-- **Prompt (verbatim, originally in French):**
-  ```
-  maintenant on doit faire la suite. Week2
-  ```
-  The Lab 5 PDF (LAB5-FullProject.pdf) was attached with this prompt.
-- **Constraints given to the model:**
-  - Schema (columns, types): none given in the prompt. The assistant could not read the real file and matched columns by keyword.
-  - Assumptions stated: only those of the Lab 5 brief (clean data, analyse missing values and target, define splits, implement a baseline, evaluate).
-  - Leakage guardrails: none given in the prompt. The temporal split, past-only lag features and train-only fitting were chosen by the assistant. The group must check them (see AI_AUDIT.md).
-- **Output summary:** a notebook with cleaning log, EDA, leakage audit table, temporal split, five regression baselines (global mean, route mean, persistence, seasonal naive, Ridge) and a classification view.
-- **What you kept, changed or rejected:** kept the structure; asked for a download step (see the [data-source follow-up](#data-source-follow-up)).
-- **How you verified it:** the group ran the notebook on the real dataset (12,907 raw rows, 26 columns) without errors. The column mapping selected the expected columns, the built-in assertions on the temporal split and on the lag merge passed, and we reviewed the cleaning log (73 rows with no scheduled trains removed) and the results tables.
-- **Link to AI_AUDIT.md entry:** entries 1 and 2.
-
 ### Prompt 2: feature selection (Week 3)
 - **Student:** Yehor NALYVAIKO
 - **Date and tool/model:** 2026-12-03, Claude (Opus 5.5) in Claude Code
@@ -106,13 +88,37 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 - **Verification by Codex** Reran the relevant cells of the notebook from `main` at `61d1219` with the archived raw CSV. All 12,834 processed audit rows matched the previous snapshot on the five audited columns. Before/after comparisons identified 14 affected validation rows and 2 affected test rows. The three metrics agreed when restricted to rows with observed `lag1`.
 - **Audit evidence** [Entry 6](AI_AUDIT.md#c1-persistence-audit).
 
+### Prompt 5: station `0` rows (Data ingestion and cleaning)
+- **Student:** Oryssa Stella TALATALA
+- **Date and tool/model:** ChatGPT (model and date not recorded). The student can no longer access that conversation.
+- **Goal:** check whether a behaviour of the AI-drafted cleaning code was expected: rows with the placeholder station `0` were relabelled `UNKNOWN` and then aggregated with other rows.
+- **Prompt (verbatim, originally in French):**
+  ```
+  une ligne avec la station `0` est transformée en « UNKNOWN » puis agrégée avec d'autres lignes pour former de fausses routes. est-ce que c'est normal?
+  ```
+- **Constraints given to the model:** none. The prompt is one question, with no schema, assumptions or leakage guardrails.
+- **Output summary:** not recorded. The reply is no longer available.
+- **What you kept, changed or rejected:** the reply is not recorded, so what was taken from it is not known. In the current notebook (section 2), rows with the placeholder station are dropped and their number is written to the cleaning log.
+- **How you verified it:** not recorded for the reply. The cleaning log of the current notebook reports 0 such rows in the real file.
+- **Link to AI_AUDIT.md entry, if a flaw was found:** to be linked once the audit entry is written.
+
+### Prompt 6: column names and mapping check (Data ingestion and cleaning)
+- **Student:** Oryssa Stella TALATALA
+- **Date and tool/model:** ChatGPT (model and date not recorded). The student can no longer access that conversation.
+- **Goal:** find out how to verify the mapping between the raw column names (which contain accents and apostrophes) and the short names used in the notebook.
+- **Prompt (verbatim, originally in French):**
+  ```
+  Les colonnes contiennent dans leurs noms des accents et des apostrophes. Comment procéder à la vérification des mappings?
+  ```
+- **Constraints given to the model:** none. The prompt is one question, with no schema, assumptions or leakage guardrails.
+- **Output summary:** not recorded. The reply is no longer available.
+- **What you kept, changed or rejected:** the reply is not recorded, so what was taken from it is not known. In the current notebook (section 1.1), columns are matched on normalised names (accents and apostrophes removed) and the resulting mapping is printed so that it can be compared with the raw header.
+- **How you verified it:** not recorded for the reply.
+- **Link to AI_AUDIT.md entry, if a flaw was found:** none.
+
 ## Additional disclosed AI interactions
 
 The numbered entries above record the selected critical prompts. The full wording and verification notes for the additional interactions remain in the [original prompt log at commit 61d1219](https://github.com/oryssatalatala-cell/ml-sncf-delays/blob/61d12193178e800bad7544efc26a6e43558fa773/ai_governance/PROMPT_LOG.md).
-
-### Data source follow-up
-
-Oryssa Stella TALATALA used Claude (Sonnet 5.5) on 2026-11-25 to add automatic retrieval of the same official SNCF dataset, source and download metadata. The group checked retrieval and parsing on all 12,907 rows. See original Prompt 2 and AI_AUDIT entry 1.
 
 ### Data checks and report draft
 
