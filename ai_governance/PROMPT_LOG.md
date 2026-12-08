@@ -3,7 +3,7 @@
 Only log prompts that really happened. A high-stakes prompt is one where you constrained the model with a schema, assumptions or leakage guardrails, and the output went into the project.
 Be transparent about the tool used and about which parts of the code were AI-drafted and then verified by you.
 
-## Entry template (copy for each prompt)
+## Entry template
 
 ### Prompt N: (short title)
 - **Student:**
@@ -25,6 +25,8 @@ Be transparent about the tool used and about which parts of the code were AI-dra
 ## Disclosure
 AI assistance (Claude) was used to explore project topics and approaches, to draft the Week 2 notebook code, to draft section 12 of the notebook (Week 3) and the final report (Week 4), and to structure the report templates. The group reviewed, ran and verified the code on the real data and is responsible for all methodological choices.
 
+OpenAI Codex (GPT-6) was used on 2026-12-08 to review and correct the section 7 C1 baseline, rerun the relevant notebook cells, and draft the corresponding governance entries. Prompt 4 documents that work.
+
 ## Entries
 
 ### Prompt 1: Week 2 pipeline (cleaning, split, baseline)
@@ -41,25 +43,11 @@ AI assistance (Claude) was used to explore project topics and approaches, to dra
   - Assumptions stated: only those of the Lab 5 brief (clean data, analyse missing values and target, define splits, implement a baseline, evaluate).
   - Leakage guardrails: none given in the prompt. The temporal split, past-only lag features and train-only fitting were chosen by the assistant. The group must check them (see AI_AUDIT.md).
 - **Output summary:** a notebook with cleaning log, EDA, leakage audit table, temporal split, five regression baselines (global mean, route mean, persistence, seasonal naive, Ridge) and a classification view.
-- **What you kept, changed or rejected:** kept the structure; asked for a download step (see Prompt 2).
+- **What you kept, changed or rejected:** kept the structure; asked for a download step (see the [data-source follow-up](#data-source-follow-up)).
 - **How you verified it:** the group ran the notebook on the real dataset (12,907 raw rows, 26 columns) without errors. The column mapping selected the expected columns, the built-in assertions on the temporal split and on the lag merge passed, and we reviewed the cleaning log (73 rows with no scheduled trains removed) and the results tables.
 - **Link to AI_AUDIT.md entry:** entries 1 and 2.
 
-### Prompt 2: data source and automatic download
-- **Student:** Oryssa Stella TALATALA, on behalf of the group
-- **Date and tool/model:** 2026-11-25, Claude (Sonnet 5.5)
-- **Goal:** make the notebook fetch the dataset itself instead of assuming a local file.
-- **Prompt (verbatim, originally in French):**
-  ```
-  Dans le notebook tu n'as pas mis l'url vers les données. Tu as mis un chemein à modifier en considérant que j'avais les fichiers en local dans mon pc. Or c'est toi tu m'as conseillé cette data base et du coup c'est toi tu dois trouver l'url et scrapper les données
-  ```
-- **Constraints given to the model:** the dataset had to be the one recommended earlier (SNCF TGV regularity); the URL had to be found by the assistant, not by the user.
-- **Output summary:** a download cell using the official data.gouv.fr CSV link, with a check that the answer is a CSV, a stored `download_info.txt`, and a clear error message with manual instructions if the download fails.
-- **What you kept, changed or rejected:** kept as is.
-- **How you verified it:** the group ran the download on a normal connection. The file was downloaded automatically (2.9 MB) and loaded correctly with 12,907 rows and 26 columns.
-- **Link to AI_AUDIT.md entry:** entry 1.
-
-### Prompt 3: feature selection (Week 3)
+### Prompt 2: feature selection (Week 3)
 - **Student:** Yehor NALYVAIKO
 - **Date and tool/model:** 2026-12-03, Claude (Opus 5.5) in Claude Code
 - **Who wrote the prompt:** the constrained prompt was prepared with the assistant, following the prompt-decomposition advice of the guidelines (p. 21), then reviewed and sent by Yehor.
@@ -82,7 +70,7 @@ Code simple, comments in English.
 - **How you verified it:** the notebook was re-run from the raw CSV (69 cells, no error); in the code the selector is a step of each Pipeline, after the preprocessing; the list of columns kept by L1 was printed and read.
 - **Link to AI_AUDIT.md entry, if a flaw was found:** none
 
-### Prompt 4: model outside the course (Week 3)
+### Prompt 3: model outside the course (Week 3)
 - **Student:** Yehor NALYVAIKO
 - **Date and tool/model:** 2026-12-03, Claude (Opus 5.5) in Claude Code
 - **Who wrote the prompt:** the constrained prompt was prepared with the assistant, following the prompt-decomposition advice of the guidelines (p. 21), then reviewed and sent by Yehor.
@@ -104,27 +92,28 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 - **How you verified it:** the train and validation MAE of the best setting were printed (4.42 against 3.77 pp), there was no convergence warning, the two references were checked in the publishers' indexes, and the whole notebook was re-run without error.
 - **Link to AI_AUDIT.md entry, if a flaw was found:** entry 5 (grid border)
 
-### Prompt 5: data checks and report draft (Weeks 3–4)
-- **Student:** Yehor NALYVAIKO
-- **Date and tool/model:** 2026-12-03, Claude (Opus 5.5) in Claude Code
-- **Who wrote the prompt:** the constrained prompt was prepared with the assistant, following the prompt-decomposition advice of the guidelines (p. 21), then reviewed and sent by Yehor.
-- **Goal:** check the two data problems of AI_AUDIT entries 3–4 and draft the final report from the notebook outputs only.
-- **Prompt (verbatim):**
+### Prompt 4 Audit and correction of C1 persistence
+- **Student** Hugo HOUPPE
+- **Date and tool/model** 2026-12-08, OpenAI Codex (GPT-6)
+- **Goal** Verify one issue on the project data, document a real error and check the correction before including it in the final submission.
+- **Prompt (verbatim, with the private chat URL omitted)**
+  ```text
+  Continuing from [Projet ML Contributions IA Audits]([private chat URL omitted]): Compléter les contributions individuelles de Hugo dans les fichiers CONTRIBUTIONS, PROMPT_LOG et AI_AUDIT du ZIP fourni, en inspectant le contenu et en réalisant une vraie vérification technique documentée avec un prompt et une erreur réellement constatée si possible. Fournir les modifications et expliquer les limites, sans inventer des contributions passées.
   ```
-Task 1 (data checks from AI_AUDIT 3 and 4), in a new notebook section 12.3, same protocol as section 10:
-(a) The route key is "service | dep > arr". SNCF relabels Paris Lyon <-> Barcelona from INTERNATIONAL to NATIONAL in 2025-10, and 14 routes have both labels in 2025-07..09. Rebuild the key as "dep > arr", sum the counts of the same route and month, recompute the lags with the existing add_lag() (past months only), refit the tuned HistGradientBoosting on train+validation and compare the test MAE overall and on the Barcelona rows. Do not tune anything on the test months.
-(b) Report the test MAE by number of trains that ran (<30, 30-100, 100-300, >300) and the MAE of the main models with and without the route-months with < 30 trains. Only describe, do not change the model choice.
-Task 2 (Week 4 report draft): write Report_Group_3 in English following the report template of the guidelines (business scope, data and exploration, missing values, outliers, split, methods and hyperparameters, results with uncertainty, comparison with the baseline, limitations, conclusion, references). Use only numbers printed in the notebook, cite only verified references, simple student English, no invented results. Mention the use of AI in one short paragraph.
-  ```
-- **Constraints given to the model:** no tuning on the test months; only describe, do not change the model choice; only numbers printed in the notebook; only verified references; simple English; one paragraph on AI use.
-- **Output summary:** notebook sections 12.3–12.4 and `report/Report_Group_3.pdf` (5 pages).
-- **What you kept, changed or rejected:** kept both checks as descriptive results; the new route key was not adopted for the model comparison because it did not improve the test MAE and the test months must not drive the choice; kept the report draft, with one heading moved to a new page.
-- **How you verified it:** after the final run, every number of the report was compared with the printed output of the notebook; the references were checked in the publishers' indexes.
-- **Link to AI_AUDIT.md entry, if a flaw was found:** entries 3 and 4
+- **Explicit constraints from Hugo's request** Use the supplied archive, verify an actual technical issue and report observed evidence. Attribute only verifiable work from this session.
+- **Schema and evaluation rules from the notebook** The audit uses `liaison` (route ID), `date` (month), `split` (`train`, `val` or `test`), `late_rate` (target fraction) and nullable `lag1` (the same route's previous-month target fraction). Sections 4, 5 and 7 specify chronological evaluation. The high-delay threshold and the fallback are both estimated on training data. The comparison uses the same rows and metrics before and after the patch.
+- **Output and what went into the project** Codex found that C1 used the full evaluation split to impute missing `lag1` for the ranking metrics. In section 7, it replaced that fallback and the separate zero fallback for F1 with a single training median and refreshed the classification table. The other class scores in that table matched the original results.
+- **Verification by Codex** Reran the relevant cells of the notebook from `main` at `61d1219` with the archived raw CSV. All 12,834 processed audit rows matched the previous snapshot on the five audited columns. Before/after comparisons identified 14 affected validation rows and 2 affected test rows. The three metrics agreed when restricted to rows with observed `lag1`.
+- **Audit evidence** [Entry 6](AI_AUDIT.md#c1-persistence-audit).
 
-### Other members
-All four members used the assistant in the same way for the Week 2 notebook, so entries 1 and 2 cover the group's usage for that part. Entries 3 to 5 cover the Week 3 additions (section 12 of the notebook) and the final report.
+## Additional disclosed AI interactions
 
-## Checklist for this milestone
-- [ ] Each entry shows explicit constraints (schema, assumptions, leakage)
-- [ ] Verification described for each entry
+The numbered entries above record the selected critical prompts. The full wording and verification notes for the additional interactions remain in the [original prompt log at commit 61d1219](https://github.com/oryssatalatala-cell/ml-sncf-delays/blob/61d12193178e800bad7544efc26a6e43558fa773/ai_governance/PROMPT_LOG.md).
+
+### Data source follow-up
+
+Oryssa Stella TALATALA used Claude (Sonnet 5.5) on 2026-11-25 to add automatic retrieval of the same official SNCF dataset, source and download metadata. The group checked retrieval and parsing on all 12,907 rows. See original Prompt 2 and AI_AUDIT entry 1.
+
+### Data checks and report draft
+
+Yehor NALYVAIKO used Claude (Opus 5.5) on 2026-12-03 to investigate recurring routes whose service label changed, measure errors for low-volume routes and draft the Week 4 report from observed notebook outputs. The two data checks were kept as descriptive results. The group matched the report's figures against the notebook. See original Prompt 5 and AI_AUDIT entries 3 and 4.
