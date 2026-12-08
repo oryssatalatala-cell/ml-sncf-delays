@@ -8,7 +8,62 @@ Rule from the lab: claiming that the AI made zero errors scores 0/5. Log only fl
 | 2 | Oryssa Stella TALATALA (found by the AI during its own testing) | Notebook section 2 (cleaning) | Rows with station `0` were relabelled `UNKNOWN` and kept; duplicate-key aggregation then summed rows of different real routes into one fake route | Corrupts route identity and the lag features built per route | The cleaning log showed "rows involved in duplicated keys (aggregated)" greater than 0 on test data | Rows with an unusable station are now dropped and counted in the cleaning log |
 | 3 | Yehor NALYVAIKO | Notebook section 2 (cleaning), route identifier | The AI-drafted cleaning builds the route key as `service \| departure > arrival`. | SNCF relabels Paris Lyon ↔ Barcelona from INTERNATIONAL to NATIONAL in October 2025 (and 14 routes have both labels in July–September 2025). The same route becomes two series: the "2 test routes never seen in training" of section 5 are exactly these, so they lose all their lags and get the global mean. | Listed the unseen test routes and compared their stations with the training routes. | Section 12.3 (a): key `departure > arrival`, rows of the same month summed, lags recomputed: 0 unseen test routes instead of 2. But the boosting test MAE does not improve (4.734 against 4.632 pp; 5.12 against 4.69 pp on the 24 Barcelona rows), so the original key is kept for the model comparison and the problem is reported as a limitation. |
 | 4 | Yehor NALYVAIKO | Notebook sections 2 and 6 (target rows) | Every route-month with at least one train is kept as a target. | 426 route-months have fewer than 30 trains that ran; their late-rate standard deviation is 0.167 against 0.079 with 50 trains or more, and 6 rows are at exactly 100 %. These noisy rows weigh a lot in the MAE. | Computed the standard deviation of the target by number of trains. | Section 12.3 (b): the 28 test route-months with < 30 trains have an MAE of 10.18 pp; without them every model gains about 0.1 pp and the ranking does not change. Reported in the final report. |
-| 5 | Yehor NALYVAIKO | Notebook section 12.2 (MLP grid) | The grid proposed by the assistant for the MLP was alpha in {1e-4, 1e-2, 1}; the best value was 1, the largest one. | When the best value is on the border of the grid, the real optimum may be outside, so the tuning is not finished. | The border check required in Prompt 4 printed True. | Grid extended to alpha in {1, 10, 100} on the same folds: 10 and 100 are worse (3.81 and 4.31 pp), so alpha = 1 is inside the combined grid and is kept. |
+| 5 | Yehor NALYVAIKO | Notebook section 12.2 (MLP grid) | The grid proposed by the assistant for the MLP was alpha in {1e-4, 1e-2, 1}; the best value was 1, the largest one. | When the best value is on the border of the grid, the real optimum may be outside, so the tuning is not finished. | The border check required in Prompt 3 printed True. | Grid extended to alpha in {1, 10, 100} on the same folds: 10 and 100 are worse (3.81 and 4.31 pp), so alpha = 1 is inside the combined grid and is kept. |
+| 6 | Hugo HOUPPE (audit with OpenAI Codex) | `notebooks/02_week2_data_prep_baseline.ipynb`, section 7, `clf_scores`, `persistence` branch | The Week 2 AI-drafted baseline filled missing `lag1` with `d["lag1"].median()` for ROC-AUC and average precision. F1 used a separate zero fallback. | `d` is the full validation or test split. Its median uses observations from later months to score earlier rows. The ranking and thresholded predictions also used different fallback scores. | Reran the notebook on the bundled data and found 14 validation rows and 2 test rows with missing `lag1`. The split medians differed from the training median and changed both ranking metrics. | Section 7 now uses one training median for all three C1 metrics. The before/after comparison below was rerun on the same splits. |
+
+## C1 persistence audit
+
+**Verification date** 2026-12-08. The relevant cells in the notebook from `main` at `61d1219` were rerun on the bundled raw CSV (12,907 rows). The resulting `liaison`, `date`, `split`, `lag1` and `late_rate` matched the packaged processed CSV across all 12,834 rows, allowing for CSV floating-point precision. Section 7 defines a positive example as `late_rate > thr`, with `thr = 0.180190` from the 75th percentile of training `late_rate`.
+
+**Concrete example** `NATIONAL / BARCELONA / PARIS LYON` has no `lag1` in October 2025, the first test month. The old ranking score used the full test median of `0.172561`, compared with `0.148410` from the October rows alone. The verified fallback is `0.128392` from the training split ending in September 2024. The truncation illustrates the original score's dependence on later test rows. The corrected fallback is fitted on training once.
+
+| Split | Missing `lag1` | Old ranking fallback | Tested fallback | F1 before → after | ROC-AUC before → after | Average precision before → after |
+|-------|----------------|----------------------|-----------------|-------------------|------------------------|----------------------------------|
+| Validation | 14 / 1,494 | 0.131196 | 0.128392 | 0.580559 → 0.580559 | 0.797099 → 0.796691 | 0.628696 → 0.628453 |
+| Test | 2 / 1,452 | 0.172561 | 0.128392 | 0.689088 → 0.689088 | 0.768193 → 0.768605 | 0.736701 → 0.736928 |
+
+Section 7 labels average precision `PR-AUC`. F1 is identical on these splits because both the old zero fallback and the training median are below `thr`. Scores on rows with observed `lag1` are identical. The checked impact is limited to the Week 2 C1 classification baseline.
+
+**Applied notebook correction** Section 7 now defines `lag1_train_median = train["lag1"].median()` just after calculating `thr`. The corresponding `persistence` branch is shown below. The patched notebook and its regenerated section 7 table are included in this archive.
+
+```python
+    if kind == "persistence":
+        score = d["lag1"].fillna(lag1_train_median)
+        return {
+            "F1": f1_score(y, (score > thr).astype(int), zero_division=0),
+            "ROC-AUC": roc_auc_score(y, score),
+            "PR-AUC": average_precision_score(y, score),
+        }
+```
+
+**Reproduce the comparison** Run this from the extracted project root with pandas and scikit-learn installed.
+
+```python
+import pandas as pd
+from sklearn.metrics import average_precision_score, f1_score, roc_auc_score
+
+frame = pd.read_csv("data/processed/tgv_liaisons_clean.csv")
+train = frame.loc[frame["split"].eq("train")]
+threshold = train["late_rate"].quantile(0.75)
+train_median = train["lag1"].median()
+print(f"Training threshold={threshold:.6f}, lag1 median={train_median:.6f}")
+
+for split in ("val", "test"):
+    data = frame.loc[frame["split"].eq(split)]
+    lag = data["lag1"]
+    labels = data["late_rate"].gt(threshold)
+    old_scores = lag.fillna(lag.median())
+    fixed_scores = lag.fillna(train_median)
+    print(f"{split}: {lag.isna().sum()} / {len(lag)} missing")
+    for version, scores, decisions in (
+        ("original", old_scores, lag.fillna(0).gt(threshold)),
+        ("corrected", fixed_scores, fixed_scores.gt(threshold)),
+    ):
+        f1 = f1_score(labels, decisions, zero_division=0)
+        auc = roc_auc_score(labels, scores)
+        ap = average_precision_score(labels, scores)
+        print(f"{version}: F1={f1:.6f}, ROC-AUC={auc:.6f}, AP={ap:.6f}")
+```
 
 
 ## Where to look in the Week 2 notebook (things the group must verify itself)
