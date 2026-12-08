@@ -3,25 +3,6 @@
 Only log prompts that really happened. A high-stakes prompt is one where you constrained the model with a schema, assumptions or leakage guardrails, and the output went into the project.
 Be transparent about the tool used and about which parts of the code were AI-drafted and then verified by you.
 
-## Entry template
-
-### Prompt N: (short title)
-- **Student:**
-- **Date and tool/model:**
-- **Goal:** what you needed (e.g. "build lag features without leaking the future")
-- **Prompt (verbatim):**
-  ```
-  paste it here
-  ```
-- **Constraints given to the model:**
-  - Schema (columns, types):
-  - Assumptions stated:
-  - Leakage guardrails (e.g. "fit scalers on train only", "split by time"):
-- **Output summary:** what the model returned
-- **What you kept, changed or rejected:**
-- **How you verified it:** (unit check, manual recomputation, comparison with raw data)
-- **Link to AI_AUDIT.md entry, if a flaw was found:**
-
 ## Disclosure
 AI assistance (Claude) was used to explore project topics and approaches, to draft the Week 2 notebook code, to draft section 12 of the notebook (Week 3) and the final report (Week 4), and to structure the report templates. The group reviewed, ran and verified the code on the real data and is responsible for all methodological choices.
 

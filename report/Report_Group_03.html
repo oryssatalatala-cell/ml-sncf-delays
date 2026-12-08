@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Report Group 3 - Forecasting TGV train delays</title>
+<title>Report Group 03 - Forecasting TGV train delays</title>
 <link rel="stylesheet" href="style.css">
 <style>
 @page { @bottom-left { content: "ESILV  •  Machine Learning Project  •  Group 3  •  Final report"; } @top-left { content: "FINAL REPORT / GROUP 3"; } }
@@ -79,7 +79,7 @@ learns the weights by gradient descent (Adam), and uses early stopping on 10 % o
 <p class="cap">Figure 2. Validation MAE on each forward-chaining fold.</p>
 <table>
 <tr><th>Model</th><th>CV MAE folds 2–5 (pp)</th><th>Test MAE (pp)</th><th>Test RMSE (pp)</th><th>Test R²</th><th>Size (KB)</th></tr>
-<tr><td>Persistence (lag1)</td><td class="n">4.54</td><td class="n">5.67</td><td class="n">7.51</td><td class="n">0.264</td><td class="n">—</td></tr>
+<tr><td>Persistence (lag1)</td><td class="n">4.54</td><td class="n">5.66</td><td class="n">7.51</td><td class="n">0.264</td><td class="n">—</td></tr>
 <tr><td>Ridge (reference)</td><td class="n">3.78</td><td class="n">5.09</td><td class="n">6.74</td><td class="n">0.406</td><td class="n">6</td></tr>
 <tr><td>Decision tree</td><td class="n">3.98</td><td class="n">5.13</td><td class="n">7.05</td><td class="n">0.351</td><td class="n">10</td></tr>
 <tr><td>HistGradientBoosting</td><td class="n">3.74</td><td class="n">4.63</td><td class="n">6.47</td><td class="n">0.454</td><td class="n">125</td></tr>
@@ -106,7 +106,7 @@ At a fixed threshold, persistence (F1 0.689) is close to boosting (0.698) and be
 <h2>6. Over/underfitting, errors and limitations</h2>
 <ul>
 <li><b>Overfitting.</b> For the MLP, a weak penalty overfits (CV MAE 4.37 pp with alpha = 1e-4 against 3.77 with alpha = 1). The best boosting depth (3) is the smallest value tried, so shallower settings were not explored. The training-fold MAE is higher than the validation MAE for all models because the training months include the 2018–2019 strikes and Covid, which are harder months.</li>
-<li><b>Level shift.</b> Every model is worse on the test year than in cross-validation (persistence 5.67 against 4.54 pp): the mean late rate jumps to 18.8 % in 2025-10 to 2026-09. Test and cross-validation numbers should not be compared directly.</li>
+<li><b>Level shift.</b> Every model is worse on the test year than in cross-validation (persistence 5.66 against 4.54 pp): the mean late rate jumps to 18.8 % in 2025-10 to 2026-09. Test and cross-validation numbers should not be compared directly.</li>
 <li><b>Hard routes.</b> The largest test errors are on routes whose punctuality changed suddenly, for example Paris Est → Stuttgart (test MAE 22 pp, mean late rate 57 %). A model based on the history of the route can only follow such a break one month later.</li>
 <li><b>Route labels.</b> The route key includes the service, and SNCF relabels Paris Lyon ↔ Barcelona from international to national in October 2025, so the notebook sees two "new" routes in the test months. With a key "departure &gt; arrival" there is no unseen route any more, but the boosting test MAE does not improve (4.73 against 4.63 pp; 5.12 against 4.69 on the 24 Barcelona rows). We kept the original key and note it here.</li>
 <li><b>Small volumes.</b> The 28 test route-months with fewer than 30 trains have an MAE of 10.2 pp. Without them all models gain about 0.1 pp and the ranking is unchanged.</li>
