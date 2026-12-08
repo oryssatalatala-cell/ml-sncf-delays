@@ -90,8 +90,8 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 
 ### Prompt 5: station `0` rows (Data ingestion and cleaning)
 - **Student:** Oryssa Stella TALATALA
-- **Date and tool/model:** ChatGPT (model and date not recorded). The student can no longer access that conversation.
-- **Goal:** check whether a behaviour of the AI-drafted cleaning code was expected: rows with the placeholder station `0` were relabelled `UNKNOWN` and then aggregated with other rows.
+- **Date and tool/model:** ChatGPT (model and date not recorded).
+- **Goal:** check whether a behaviour of the cleaning code was expected: rows with the placeholder station `0` were relabelled `UNKNOWN` and then aggregated with other rows.
 - **Prompt (verbatim, originally in French):**
   ```
   une ligne avec la station `0` est transformée en « UNKNOWN » puis agrégée avec d'autres lignes pour former de fausses routes. est-ce que c'est normal?
@@ -104,7 +104,7 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 
 ### Prompt 6: column names and mapping check (Data ingestion and cleaning)
 - **Student:** Oryssa Stella TALATALA
-- **Date and tool/model:** ChatGPT (model and date not recorded). The student can no longer access that conversation.
+- **Date and tool/model:** ChatGPT (model and date not recorded).
 - **Goal:** find out how to verify the mapping between the raw column names (which contain accents and apostrophes) and the short names used in the notebook.
 - **Prompt (verbatim, originally in French):**
   ```
