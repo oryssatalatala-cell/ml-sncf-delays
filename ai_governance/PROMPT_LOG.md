@@ -100,7 +100,7 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 - **Output summary:** not recorded. The reply is no longer available.
 - **What you kept, changed or rejected:** the reply is not recorded, so what was taken from it is not known. In the current notebook (section 2), rows with the placeholder station are dropped and their number is written to the cleaning log.
 - **How you verified it:** not recorded for the reply. The cleaning log of the current notebook reports 0 such rows in the real file.
-- **Link to AI_AUDIT.md entry, if a flaw was found:** to be linked once the audit entry is written.
+- **Link to AI_AUDIT.md entry, if a flaw was found:** entry 1.
 
 ### Prompt 6: column names and mapping check (Data ingestion and cleaning)
 - **Student:** Oryssa Stella TALATALA
@@ -114,7 +114,7 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 - **Output summary:** not recorded. The reply is no longer available.
 - **What you kept, changed or rejected:** the reply is not recorded, so what was taken from it is not known. In the current notebook (section 1.1), columns are matched on normalised names (accents and apostrophes removed) and the resulting mapping is printed so that it can be compared with the raw header.
 - **How you verified it:** not recorded for the reply.
-- **Link to AI_AUDIT.md entry, if a flaw was found:** none.
+- **Link to AI_AUDIT.md entry, if a flaw was found:** entry 2 (a risk that was checked, no wrong column found).
 
 ## Additional disclosed AI interactions
 
