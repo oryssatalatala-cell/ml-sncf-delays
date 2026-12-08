@@ -1,0 +1,11 @@
+step,rows
+raw rows,12907
+dropped: unparseable date,0
+dropped: station missing or '0' (route cannot be identified),0
+dropped: missing planned/cancelled/late counts,0
+dropped: no scheduled trains,73
+dropped: no train actually ran,0
+"dropped: late count outside [0, trains that ran]",0
+dropped: exact duplicate rows,0
+rows involved in duplicated keys (aggregated),0
+clean rows kept,12834

@@ -7,8 +7,8 @@ https://www.data.gouv.fr/datasets/regularite-mensuelle-tgv-par-liaisons
 **Question:** can we predict the share of late TGV arrivals on a route for a given month, using only information known before that month, and do we beat simple baselines?
 
 ## Structure
-- `notebooks/02_week2_data_prep_baseline.ipynb`: cleaning, features, temporal split, baselines (Week 2)
-- `data/raw/`: the notebook downloads the CSV here (not versioned)
+- `notebooks/02_week2_data_prep_baseline.ipynb`: full pipeline: cleaning, features, temporal split, baselines (Week 2), tuning, ensembles, feature selection and MLP (Weeks 3–4)
+- `data/raw/`: the notebook downloads the CSV here (not versioned in Git; included in the Moodle archive)
 - `data/processed/`: clean dataset and results produced by the notebook
 - `report/`: final report and figures
 - `ai_governance/`: CONTRIBUTIONS.md, PROMPT_LOG.md, AI_AUDIT.md

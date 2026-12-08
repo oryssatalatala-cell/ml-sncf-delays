@@ -6,6 +6,8 @@ Be transparent about the tool used and about which parts of the code were AI-dra
 ## Disclosure
 AI assistance (Claude) was used to explore project topics and approaches, to draft the Week 2 notebook code, to draft section 12 of the notebook (Week 3) and the final report (Week 4), and to structure the report templates. The group reviewed, ran and verified the code on the real data and is responsible for all methodological choices.
 
+Claude (Opus 5.5) was used by Pierre-Olivier WAFO Bakam on 2026-12-08 to audit two tuning choices of module 3 and to draft his governance entries. Prompt 7 documents that work.
+
 OpenAI Codex (GPT-6) was used on 2026-12-08 to review and correct the section 7 C1 baseline, rerun the relevant notebook cells, and draft the corresponding governance entries. Prompt 4 documents that work.
 
 ## Entries
@@ -97,6 +99,27 @@ Fallback: if the MLP does not converge or is worse than Ridge, report it honestl
 - **How you verified it:** not recorded for the reply.
 - **Link to AI_AUDIT.md entry, if a flaw was found:** entry 2 (a risk that was checked, no wrong column found).
 
+### Prompt 7: audit of module 3 tuning choices (sections 6 and 10)
+- **Student:** Pierre-Olivier WAFO Bakam
+- **Date and tool/model:** 2026-12-08, Claude (Opus 5.5)
+- **Goal:** check two tuning decisions of my module: a boosting hyperparameter on the border of its grid, and a Ridge alpha selected and scored on the same validation year.
+- **Prompt (verbatim):**
+  ```
+  I'm auditing my module (sections 6 and 10 of the notebook). Use only the 5 forward-chaining folds on train+validation, keep the preprocessing inside the Pipeline and don't touch the test months.
+  First, the best HistGradientBoosting max_depth is 3, the smallest value in the grid. Rerun the CV with max_depth 1, 2 and 3 and keep the other best parameters.
+  Second, in section 6 Ridge alpha was picked on the validation year and scored on that same year. Compare alpha 10 and 100 in CV.
+  Give me the MAE of predictions clipped to [0,1], mean and std over folds, and tell me if each gap is bigger than the std.
+  ```
+- **Constraints given to the model:**
+  - Schema (columns, types): notebook features and target of section 4 (late_rate in [0, 1]); predictions clipped to [0, 1].
+  - Assumptions stated: other boosting parameters fixed at their CV-selected values; a gap only counts if it is larger than the std over folds.
+  - Leakage guardrails: preprocessing inside the Pipeline; existing forward-chaining folds on train + validation only; no test months.
+- **Output summary:** boosting max_depth 1 / 2 / 3: CV MAE 3.802 / 3.769 / 3.756 pp (std about 0.28). Ridge alpha 10 / 100: CV MAE 3.733 / 3.730 pp (std 0.33 / 0.36), while the validation year alone gives 3.880 / 3.924 pp. No gap is larger than the std over folds.
+- **What you kept, changed or rejected:** kept max_depth = 3 (now inside the grid); kept alpha = 100 from section 10 as the reference Ridge; the section 6 validation MAE is now described as optimistic.
+- **How you verified it:** checked that the development set ends before the first test month and that each fold trains strictly before its validation block; per-fold MAE printed and compared with the std over folds; added cell 10.1 to the notebook so the check can be rerun.
+- **Note:** the text of this entry and of AI_AUDIT entries 7 and 8 was drafted with Claude in the same session, then checked and edited by Pierre-Olivier.
+- **Link to AI_AUDIT.md entry:** entries 7 and 8.
+
 ## Additional disclosed AI interactions
 
 The numbered entries above record the selected critical prompts. The full wording and verification notes for the additional interactions remain in the [original prompt log at commit 61d1219](https://github.com/oryssatalatala-cell/ml-sncf-delays/blob/61d12193178e800bad7544efc26a6e43558fa773/ai_governance/PROMPT_LOG.md).
@@ -104,3 +127,7 @@ The numbered entries above record the selected critical prompts. The full wordin
 ### Data checks and report draft
 
 Yehor NALYVAIKO used Claude (Opus 5.5) on 2026-12-03 to investigate recurring routes whose service label changed, measure errors for low-volume routes and draft the Week 4 report from observed notebook outputs. The two data checks were kept as descriptive results. The group matched the report's figures against the notebook. See original Prompt 5 and AI_AUDIT entries 3 and 4.
+
+### Week 3 helper functions (section 10)
+
+Pierre-Olivier WAFO Bakam used Claude (Anthropic, on another account) on 2026-11-27 to help write the four most complex helper functions of module 3: `forward_folds`, `oof_predict` (with `persistence_oof`), the forward-chained stacking loop (with `predict_stack`) and `block_boot`. The section 10 code was committed to the repository the same day (commit 9861453). That conversation is no longer accessible, so the exact prompts cannot be reproduced. The design choices (time-ordered folds instead of K-fold, test months used once, model choice on cross-validation only) were set by the group. The functions were checked by rerunning the notebook: the fold table and the assert "training strictly before validation" pass, and the stacking is first scored on fold 2 as expected. The audit of this module on 2026-12-08 is documented in Prompt 7 and AI_AUDIT entries 7 and 8.
